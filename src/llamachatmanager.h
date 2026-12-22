@@ -38,9 +38,6 @@ struct ToolCall
 struct ToolBatch
 {
     int remaining = 0;
-    //! Loop-detector hint waiting for the whole batch: appended as a user
-    //! message once the last tool call of the batch reports back.
-    QString loopHint;
 };
 
 //! Tool calls aggregated during a stream; slots are never removed mid-stream (index shift).
@@ -248,21 +245,11 @@ public:
     qint64 appendFailedToolResult(const LlamaCpp::Message &assistantMsg,
                                   const ToolCall &tool,
                                   const QString &content);
-    //! Appends a user message (e.g. the loop-detector hint) under \a parentNodeId
-    //! and returns the stored message's id.
-    qint64 appendUserMessage(const QString &convId, qint64 parentNodeId, const QString &content);
     //! Continues the conversation from \a leafId: hands it over when the context
     //! threshold was exceeded on this turn, otherwise folds in any queued
     //! steering messages and requests the next assistant reply.
     void continueFromLeaf(const QString &convId, qint64 leafId,
                           const std::function<void(qint64)> &onChunk);
-    //! When the last tool call of a batch reports back, a loop-detected sibling
-    //! may have stashed its hint in \a batch: append it as a user message under
-    //! \a leafId and return the new leaf (\a leafId unchanged when there is no
-    //! pending hint or no batch).
-    qint64 appendPendingLoopHint(const QString &convId, qint64 leafId,
-                                 const std::shared_ptr<ToolBatch> &batch,
-                                 const std::function<void(qint64)> &onChunk);
 
 signals:
     void modelsUpdated();
@@ -324,15 +311,7 @@ private:
     //! the chat selection must not unload it.
     bool isConfiguredModel(const QString &id) const;
 
-    //! Asks the loop judge model (settings().loopJudgeModel) whether recent tool calls show
-    //! progress or a stuck loop; runs in parallel, arming the skip for the calls that follow.
-    void startLoopJudgeQuery(const QString &convId, int clusterAtQuery);
-    //! Drops the conversation's loop-judge state, aborting an in-flight query.
-    void cancelLoopJudge(const QString &convId);
-    //! The judge's state text: the recent tool calls, oldest first, summarized.
-    QString loopJudgeStateText(const QString &convId) const;
-
-    //! Loads the utility, loop-judge and FIM models the server lacks; no-op for already-loaded or foreign-server models.
+    //! Loads the utility and FIM models the server lacks; no-op for already-loaded or foreign-server models.
     void ensureConfiguredModelsLoaded();
 
 //! Router-mode SSE feed (GET /models/sse): keeps m_models live; a reconnect detects a server (re)start.
@@ -434,23 +413,6 @@ private:
     //! finished handler in generateMessage()); reset by a user message,
     //! replaceMessageAndGenerate(), or a tool-free assistant turn.
     QHash<QString, int> m_consecutiveToolTurns;
-
-    //! Per-conversation repeated-call loop detectors; reset where m_consecutiveToolTurns is
-    //! reset, except on tool-free turns (a narration turn does not mean the model recovered).
-    QHash<QString, ToolCallLoopDetector> m_toolCallLoopDetectors;
-
-    //! State of the optional decision-model loop judge (see startLoopJudgeQuery()), one per
-    //! conversation; reset where m_toolCallLoopDetectors is reset.
-    struct LoopJudgeState
-    {
-        bool stuck = false;         // a "stuck" verdict: near-duplicates are skipped without re-querying,
-                                    // up to kMaxStuckSkips times, then the judge is consulted again
-        int stuckSkips = 0;         // near-duplicate calls skipped under the current "stuck" verdict
-        int progressJudgedUpTo = 0; // cluster size the last "progress"/failed verdict covers
-        bool pending = false;       // a verdict is in flight
-        QNetworkReply *reply = nullptr;
-    };
-    QHash<QString, LoopJudgeState> m_loopJudgeStates;
 
     //! Number of tools currently executing (per conversation).  Tools run
     //! asynchronously, so a conversation stays "busy" until every in-flight

@@ -241,13 +241,6 @@ Core::IOptionsPageWidget *createChatSettingsWidget()
             new ModelComboBox(&s.utilityModel, Tr::tr("Default: chat model"), widget);
     utilityModelLabel->setBuddy(utilityModelCombo);
 
-    // The loop judge model row: a ModelComboBox bound to the loopJudgeModel aspect; empty
-    // disables the decision-model loop judgement.
-    auto *loopJudgeLabel = new QLabel(s.loopJudgeModel.labelText(), widget);
-    auto *loopJudgeCombo =
-            new ModelComboBox(&s.loopJudgeModel, Tr::tr("Disabled"), widget);
-    loopJudgeLabel->setBuddy(loopJudgeCombo);
-
     // clang-format off
     Row {
         Column {
@@ -256,7 +249,6 @@ Core::IOptionsPageWidget *createChatSettingsWidget()
             s.systemMessage, br,
             Row {chatModelLabel, chatModelCombo}, br,
             Row {utilityModelLabel, utilityModelCombo}, br,
-            Row {loopJudgeLabel, loopJudgeCombo}, br,
             Row {s.temperature, st}, br,
             Row {s.top_k, st}, br,
             Row {s.top_p, st}, br,
