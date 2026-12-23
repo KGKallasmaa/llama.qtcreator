@@ -132,7 +132,8 @@ public:
     // downloaded from the Tools settings page.
     Utils::FilePathAspect ripgrepPath{this};
     // Bash executable for the bash tool (Windows only); empty = Git Bash.
-    // niubash is the only bash that runs in the Windows sandbox.
+    // Git Bash runs in the Windows sandbox from Git for Windows 2.98 on;
+    // niubash runs in it on any version.
     Utils::FilePathAspect bashPath{this};
     // Load the project's instructions file (AGENTS.md, falling back to
     // CLAUDE.md) and append it to the chat system message.

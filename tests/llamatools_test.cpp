@@ -536,6 +536,7 @@ private slots:
     void sandboxWritableDirFileTools();
     void windowsSandboxSpecExtraDirs();
     void windowsShellInstallRootLayout();
+    void windowsBashRunsInSandbox();
     void webutils_isPublicAddress();
     void webfetch_refusesLocalAddresses();
     void bash_truncation();
@@ -3371,7 +3372,8 @@ void LlamaToolsTest::bash_sandboxNetwork()
     QVERIFY(!denied.second);
     // sandbox-exec: EPERM from connect(); bwrap (empty network namespace,
     // loopback down): ENETUNREACH; MXC (no network grant in the container
-    // configuration): the connect fails with its own wording (WSAEACCES).
+    // configuration): the connect fails with its own wording (WSAEACCES /
+    // "Permission denied" from bash's connect() error).
     QVERIFY(denied.first.contains(QStringLiteral("Operation not permitted"))
             || denied.first.contains(QStringLiteral("Network is unreachable"))
             || denied.first.contains(QStringLiteral("cannot connect"))
@@ -3379,7 +3381,8 @@ void LlamaToolsTest::bash_sandboxNetwork()
             || denied.first.contains(QStringLiteral("Connection"))
             || denied.first.contains(QStringLiteral("network"))
             || denied.first.contains(QStringLiteral("socket in a way forbidden"))
-            || denied.first.contains(QStringLiteral("access permissions")));
+            || denied.first.contains(QStringLiteral("access permissions"))
+            || denied.first.contains(QStringLiteral("Permission denied")));
 }
 
 // Streaming aggregation of (parallel) tool calls, as implemented in
@@ -4111,7 +4114,8 @@ static QString realWxcExec()
 }
 
 // A bash that can initialize inside the container: niubash (configured or downloaded), then the
-// default bash. The MSYS2/Cygwin-based shells abort in the AppContainer (microsoft/mxc#1061), so niubash is first.
+// default bash. The MSYS2/Cygwin-based shells abort in the AppContainer before Git for Windows
+// 2.98 (microsoft/mxc#1061, #1729), so niubash is first when installed.
 static QString containerBash()
 {
     const Utils::FilePath niubash = LlamaCpp::Tools::Niubash::resolvedPath();
@@ -5339,6 +5343,52 @@ void LlamaToolsTest::windowsShellInstallRootLayout()
     QCOMPARE(windowsShellInstallRoot(QStringLiteral("C:\\niubash\\winuxcmd\\usr\\bin\\bash.exe"))
                  .root,
              QStringLiteral("C:\\niubash"));
+#endif
+}
+
+// The sandbox capability gate: niubash always runs in the container; Git for
+// Windows needs 2.98+ (the MSYS fork()/ASLR fix, microsoft/mxc#1061, #1729),
+// which is probed by running the install's git.exe; everything else fails
+// closed.
+void LlamaToolsTest::windowsBashRunsInSandbox()
+{
+    using LlamaCpp::Tools::bashRunsInSandbox;
+#if defined(Q_OS_WIN)
+    // A niubash tree: no MSYS2 runtime, so it always initializes in the container.
+    QTemporaryDir niubashDir;
+    QVERIFY(niubashDir.isValid());
+    QVERIFY(QDir().mkpath(niubashDir.path() + QStringLiteral("/winuxcmd/bin")));
+    QVERIFY(writeTextFile(niubashDir.path() + QStringLiteral("/niu.exe"), QStringLiteral("x")));
+    QVERIFY(writeTextFile(niubashDir.path() + QStringLiteral("/winuxcmd/bin/bash.exe"),
+                          QStringLiteral("x")));
+    QVERIFY(bashRunsInSandbox(niubashDir.path() + QStringLiteral("/winuxcmd/bin/bash.exe")));
+
+    // A Git for Windows tree whose git.exe cannot run (a plain file): the
+    // version probe fails, so the gate fails closed.
+    QTemporaryDir gitDir;
+    QVERIFY(gitDir.isValid());
+    QVERIFY(QDir().mkpath(gitDir.path() + QStringLiteral("/usr/bin")));
+    QVERIFY(QDir().mkpath(gitDir.path() + QStringLiteral("/cmd")));
+    QVERIFY(writeTextFile(gitDir.path() + QStringLiteral("/usr/bin/bash.exe"),
+                          QStringLiteral("x")));
+    QVERIFY(writeTextFile(gitDir.path() + QStringLiteral("/cmd/git.exe"),
+                          QStringLiteral("not a real executable")));
+    QVERIFY(!bashRunsInSandbox(gitDir.path() + QStringLiteral("/usr/bin/bash.exe")));
+
+    // A plain MSYS2 tree (no git.exe to probe): assumed unable.
+    QTemporaryDir msysDir;
+    QVERIFY(msysDir.isValid());
+    QVERIFY(QDir().mkpath(msysDir.path() + QStringLiteral("/usr/bin")));
+    QVERIFY(writeTextFile(msysDir.path() + QStringLiteral("/usr/bin/bash.exe"),
+                          QStringLiteral("x")));
+    QVERIFY(writeTextFile(msysDir.path() + QStringLiteral("/msys2.exe"), QStringLiteral("x")));
+    QVERIFY(!bashRunsInSandbox(msysDir.path() + QStringLiteral("/usr/bin/bash.exe")));
+
+    // An unrecognized bash: not sandbox-capable.
+    QVERIFY(!bashRunsInSandbox(QStringLiteral("C:\\tools\\bash.exe")));
+#else
+    // Off Windows every bash runs in the sandbox.
+    QVERIFY(bashRunsInSandbox(QStringLiteral("/bin/bash")));
 #endif
 }
 

@@ -8,6 +8,7 @@
 #include "tools/niubash.h"
 #include "tools/ripgrep.h"
 #include "tools/tool_utils.h"
+#include "tools/windows_sandbox.h"
 
 #include <coreplugin/icore.h>
 
@@ -190,32 +191,35 @@ ToolsSettingsWidget::ToolsSettingsWidget()
     }.emerge();
 
     // Windows only: the bash tool runs the bash the field points at (Git Bash when empty).
-    // Git Bash cannot initialize inside the Windows sandbox (microsoft/mxc#1061); niubash can.
+    // Git Bash before 2.98 cannot initialize inside the Windows sandbox
+    // (microsoft/mxc#1061); niubash and Git Bash 2.98+ can.
     m_niubashStatus = new QLabel(this);
     m_niubashStatus->setWordWrap(true);
     m_niubashDownloadButton = new QPushButton(Tr::tr("Download..."), this);
     auto *bashResetButton = new QPushButton(Tr::tr("Reset..."), this);
     bashResetButton->setToolTip(Tr::tr(
         "Switch the bash tool between Git Bash (the default, cleared from "
-        "the field) and the downloaded niubash (the only bash that runs in "
-        "the Windows sandbox)."));
+        "the field) and the downloaded niubash (a sandbox-capable bash for "
+        "Git for Windows versions without sandbox support)."));
 
     const auto showBash = [this] {
         const Utils::FilePath inUse = settings().bashPath().isEmpty()
             ? Tools::defaultGitBash()
             : settings().bashPath();
         // The field already shows which bash is in use; the status line adds the
-        // missing-bash error and the sandbox caveat (Git Bash fails, niubash works).
+        // missing-bash error and the sandbox caveat (Git Bash before 2.98 fails,
+        // niubash and Git Bash 2.98+ work).
         if (inUse.isEmpty()) {
             m_niubashStatus->setText(Tr::tr("No bash shell found. Install Git "
                                             "for Windows (https://git-scm.com/download/win) "
                                             "or add a bash to PATH, or download "
                                             "niubash below."));
-        } else if (inUse == Tools::defaultGitBash()) {
+        } else if (!Tools::bashRunsInSandbox(inUse.toUserOutput())) {
             m_niubashStatus->setText(Tr::tr(
-                "The default bash (Git Bash) cannot initialize inside the "
-                "Windows sandbox (microsoft/mxc#1061). Download niubash to "
-                "run the bash tool in the sandbox."));
+                "This bash cannot initialize inside the Windows sandbox "
+                "(microsoft/mxc#1061). Git for Windows 2.98 and newer can; "
+                "upgrade Git for Windows, or download niubash, to run the "
+                "bash tool in the sandbox."));
         } else {
             m_niubashStatus->setText(Tr::tr(
                 "This bash can initialize inside the Windows sandbox."));

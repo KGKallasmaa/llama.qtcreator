@@ -29,6 +29,13 @@ struct ShellInstallRoot
 /// the Windows dir, or cover the user profile; anything else fails closed.
 ShellInstallRoot windowsShellInstallRoot(const QString &shellPath);
 
+/// Whether the bash at \a shellPath can initialize inside the Windows sandbox:
+/// niubash always can (no MSYS2 runtime); Git for Windows needs 2.98 or newer,
+/// where the MSYS fork()/ASLR conflict was fixed (microsoft/mxc#1061, #1729).
+/// Older Git Bash, plain MSYS2 and unrecognized installs cannot (fail closed).
+/// Always true off Windows.
+bool bashRunsInSandbox(const QString &shellPath);
+
 /// Quotes a single argument for a Windows command line (the MSVCRT
 /// CreateProcessW rules): quote if it has whitespace or quotes, double
 /// backslashes before a quote, and escape embedded quotes.

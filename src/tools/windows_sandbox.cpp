@@ -649,9 +649,10 @@ ShellInstallRoot windowsShellInstallRoot(const QString &shellPath)
           || QFileInfo::exists(rootDir.filePath(QStringLiteral("cmd/git.exe")))
           || QFileInfo::exists(rootDir.filePath(QStringLiteral("msys2.exe")))
           || QFileInfo::exists(rootDir.filePath(QStringLiteral("msys2_shell.cmd")));
-    // niubash: a native (MSYS2/Cygwin-free) Bash that, unlike Git Bash, can
-    // initialize in the container; the root holds niu.exe (which the bash
-    // launcher execs) and the winuxcmd\bin\bash.exe launcher.
+    // niubash: a native (MSYS2/Cygwin-free) Bash that, unlike Git Bash
+    // before 2.98 (microsoft/mxc#1061), can initialize in the container; the
+    // root holds niu.exe (which the bash launcher execs) and the
+    // winuxcmd\bin\bash.exe launcher.
     const bool hasNiubash
         = QFileInfo(rootDir.filePath(QStringLiteral("niu.exe"))).isFile()
           && QFileInfo(rootDir.filePath(QStringLiteral("winuxcmd/bin/bash.exe"))).isFile();
@@ -659,6 +660,48 @@ ShellInstallRoot windowsShellInstallRoot(const QString &shellPath)
         return { {}, unrecognized };
 #endif
     return { root, {} };
+}
+
+bool bashRunsInSandbox(const QString &shellPath)
+{
+#if defined(Q_OS_WIN)
+    const ShellInstallRoot install = windowsShellInstallRoot(shellPath);
+    if (install.root.isEmpty())
+        return false; // Not a recognized sandbox-capable install: fail closed.
+    const QDir rootDir(install.root);
+    // niubash: a native Bash without the MSYS2 runtime, so it always
+    // initializes inside the container.
+    if (QFileInfo(rootDir.filePath(QStringLiteral("niu.exe"))).isFile()
+        && QFileInfo(rootDir.filePath(QStringLiteral("winuxcmd/bin/bash.exe"))).isFile())
+        return true;
+    // Git for Windows: the MSYS2 runtime aborts in the AppContainer before
+    // 2.98 (microsoft/mxc#1061, #1729); 2.98 fixed the fork()/ASLR conflict.
+    const QString gitExe = rootDir.filePath(QStringLiteral("cmd/git.exe"));
+    if (!QFileInfo(gitExe).isFile())
+        return false; // Plain MSYS2 or unknown: assume it cannot initialize.
+    QProcess git;
+    git.start(gitExe, {QStringLiteral("--version")});
+    if (!git.waitForStarted(5000) || !git.waitForFinished(5000))
+        return false;
+    // "git version 2.98.0.rc1.windows.1": take the first numeric token and
+    // compare major.minor against 2.98 (the fix shipped in 2.98.0-rc0).
+    QString version;
+    for (const QString &token
+         : QString::fromLocal8Bit(git.readAllStandardOutput()).split(QLatin1Char(' '),
+                                                                     Qt::SkipEmptyParts)) {
+        if (!token.isEmpty() && token.at(0).isDigit()) {
+            version = token;
+            break;
+        }
+    }
+    const QStringList components = version.split(QLatin1Char('.'));
+    const int major = components.value(0).toInt();
+    const int minor = components.value(1).toInt();
+    return major > 2 || (major == 2 && minor >= 98);
+#else
+    Q_UNUSED(shellPath);
+    return true;
+#endif
 }
 
 QString quoteWindowsArgument(const QString &argument)

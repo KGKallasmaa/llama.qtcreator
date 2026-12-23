@@ -512,7 +512,8 @@ bool execBashResetMenu(QWidget *parent, const QPoint &pos)
 {
     QMenu menu(parent);
     // "Reset to Git Bash" clears the setting (empty = the default bash, then
-    // Git for Windows); "Reset to niubash" pins the only bash that runs sandboxed.
+    // Git for Windows); "Reset to niubash" pins the native bash that runs
+    // sandboxed (Git Bash itself needs 2.98 or newer).
     auto *resetToGitBash = new QAction(Tr::tr("Reset to Git Bash"), &menu);
     resetToGitBash->setToolTip(Tr::tr(
         "Clear the bash override: the bash tool uses the default bash, "
@@ -520,8 +521,9 @@ bool execBashResetMenu(QWidget *parent, const QPoint &pos)
         "with Git for Windows)."));
     auto *resetToNiubash = new QAction(Tr::tr("Reset to niubash"), &menu);
     resetToNiubash->setToolTip(Tr::tr(
-        "Use the downloaded niubash, a native MSYS2-free Bash that - unlike "
-        "Git Bash - can run in the Windows sandbox."));
+        "Use the downloaded niubash, a native MSYS2-free Bash that runs in "
+        "the Windows sandbox (Git Bash itself needs Git for Windows 2.98 "
+        "or newer)."));
     // Nothing to reset to while the release is not installed.
     resetToNiubash->setEnabled(Tools::Niubash::isDownloaded());
     menu.addActions({resetToGitBash, resetToNiubash});

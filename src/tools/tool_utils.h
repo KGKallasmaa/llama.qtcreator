@@ -124,8 +124,9 @@ void setToolsWorkingDirectory(const QString &dir);
 bool execWorkingDirectoryResetMenu(QWidget *parent, const QPoint &pos);
 
 //! Bash reset menu (Windows only): "Reset to Git Bash" clears the bash setting,
-//! "Reset to niubash" pins the only bash that runs in the Windows sandbox
-//! (disabled while not installed). Returns true when an entry was applied.
+//! "Reset to niubash" pins the downloaded native bash that runs in the Windows
+//! sandbox (Git Bash itself needs Git for Windows 2.98 or newer; disabled while
+//! niubash is not installed). Returns true when an entry was applied.
 bool execBashResetMenu(QWidget *parent, const QPoint &pos);
 
 //! Model-facing error when the (enabled) sandbox forbids \a isWrite access to

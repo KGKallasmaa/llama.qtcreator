@@ -146,11 +146,13 @@ static bool acceptLicense()
     const QString text
         = "<p>" + Tr::tr("Download niubash %1 from GitHub?").arg(QLatin1String(packageVersion))
           + "</p><p>"
-          + Tr::tr("The bash tool on Windows normally runs Git Bash, but its MSYS2 "
-                   "runtime cannot initialize inside the Windows sandbox "
-                   "(microsoft/mxc#1061). niubash is a native, MSYS2-free Bash that "
-                   "can, so it can be downloaded here to run the bash tool in the "
-                   "sandbox. niubash is published under the MIT license.")
+          + Tr::tr("The bash tool on Windows normally runs Git Bash, but Git "
+                   "Bash before 2.98 cannot initialize inside the Windows "
+                   "sandbox (microsoft/mxc#1061). niubash is a native, "
+                   "MSYS2-free Bash that runs in the sandbox on any Git for "
+                   "Windows version; download it here to run the bash tool "
+                   "in the sandbox. niubash is published under the MIT "
+                   "license.")
           + "</p><p>" + Tr::tr("Project: %1").arg(link(packageProject)) + "<br/>"
           + Tr::tr("License: %1").arg(link(packageLicense)) + "</p>";
 

@@ -701,9 +701,9 @@ LlamaSettings::LlamaSettings()
     bashPath.setToolTip(Tr::tr(
         "The bash executable to run the bash tool with. If empty, the "
         "default bash is used (Git Bash). niubash - a native, MSYS2-free "
-        "Bash - can additionally run in the Windows sandbox, where Git "
-        "Bash cannot; use the Download... button to install it and Reset... "
-        "to switch between the two."));
+        "Bash - also runs in the Windows sandbox; Git Bash itself needs Git "
+        "for Windows 2.98 or newer to do so. Use the Download... button to "
+        "install niubash and Reset... to switch between the two."));
 
     loadProjectInstructions.setSettingsKey("LoadProjectInstructions");
     loadProjectInstructions.setDefaultValue(true);
