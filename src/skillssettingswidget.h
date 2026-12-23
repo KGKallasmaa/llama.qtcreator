@@ -44,39 +44,8 @@ public:
     void apply();
     void cancel();
 
-private:
-    void rescan();
-    void removeCurrentDirectory();
-    void updateDisabledFromModel();
-    void updateModelFromDisabled();
-    void syncGroupStates();
-    void showSkillDetails(const QModelIndex &current, const QModelIndex & /*previous*/);
-    bool isDirectoryRow(const QModelIndex &index) const;
-
-    // Filter model: a skill row matches on its name, description or group
-    // (directory) name; a group row matches when its own path matches or any child matches.
-    class SkillsFilterModel : public QSortFilterProxyModel
-    {
-    public:
-        explicit SkillsFilterModel(QObject *parent = nullptr);
-
-    protected:
-        bool filterAcceptsRow(int source_row, const QModelIndex &source_parent) const override;
-    };
-
-    // UI
-    QPushButton *m_addButton = nullptr;
-    QPushButton *m_removeButton = nullptr;
-    QTreeView *m_view = nullptr;
-    Utils::TreeModel<> *m_model = nullptr;
-    SkillsFilterModel *m_filterModel = nullptr;
-    QTextEdit *m_detailEdit = nullptr;
-    SkillsMarkdownHighlighter *m_markdownHighlighter = nullptr;
-    QLabel *m_diagnosticsLabel = nullptr;
-    bool m_synchronizing = false; // re-entrancy guard for check-box propagation
-
-    // Top-level group row (one per skill directory). Checkable: toggling it
-    // checks / unchecks all of its children.
+    // Top-level group row (one per skill directory); toggling it checks /
+    // unchecks all of its children. Public for the role regression tests.
     class GroupItem : public Utils::TreeItem
     {
     public:
@@ -115,6 +84,37 @@ private:
         QString m_content;
         Qt::CheckState m_checkState = Qt::Unchecked;
     };
+
+private:
+    void rescan();
+    void removeCurrentDirectory();
+    void updateDisabledFromModel();
+    void updateModelFromDisabled();
+    void syncGroupStates();
+    void showSkillDetails(const QModelIndex &current, const QModelIndex & /*previous*/);
+    bool isDirectoryRow(const QModelIndex &index) const;
+
+    // Filter model: a skill row matches on its name, description or group
+    // (directory) name; a group row matches when its own path matches or any child matches.
+    class SkillsFilterModel : public QSortFilterProxyModel
+    {
+    public:
+        explicit SkillsFilterModel(QObject *parent = nullptr);
+
+    protected:
+        bool filterAcceptsRow(int source_row, const QModelIndex &source_parent) const override;
+    };
+
+    // UI
+    QPushButton *m_addButton = nullptr;
+    QPushButton *m_removeButton = nullptr;
+    QTreeView *m_view = nullptr;
+    Utils::TreeModel<> *m_model = nullptr;
+    SkillsFilterModel *m_filterModel = nullptr;
+    QTextEdit *m_detailEdit = nullptr;
+    SkillsMarkdownHighlighter *m_markdownHighlighter = nullptr;
+    QLabel *m_diagnosticsLabel = nullptr;
+    bool m_synchronizing = false; // re-entrancy guard for check-box propagation
 };
 
 } // namespace LlamaCpp

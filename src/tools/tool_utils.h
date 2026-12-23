@@ -134,9 +134,8 @@ bool execBashResetMenu(QWidget *parent, const QPoint &pos);
 //! sandbox; both the cleaned and the link-resolved spelling of \a path are checked.
 QString sandboxAccessError(const Utils::FilePath &path, bool isWrite);
 
-//! The effectively enabled local tools: the stored EnabledToolsList plus every
-//! registered tool it does not know (new tools are enabled by default; a tool
-//! the user disabled stays disabled). Remote (MCP) tools are not in this list.
+//! The effectively enabled local tools: every registered tool except the ones
+//! the user unchecked on the Tools page. Remote (MCP) tools are not in this list.
 QStringList effectiveEnabledTools();
 
 /*! Resolves \a relPath against the tools' working directory. Relative paths

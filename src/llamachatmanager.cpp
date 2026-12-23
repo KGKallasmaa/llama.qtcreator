@@ -143,15 +143,12 @@ void ChatManager::addAuxiliaryPayloadParams(QJsonObject &payload, int maxTokens,
         payload["model"] = model;
 }
 
-// Local tools are enabled when listed in EnabledToolsList. Tools served by
-// MCP servers are disabled by default and only included when the user
-// explicitly enabled them (EnabledMcpToolsList).
+// Local tools are enabled unless the user unchecked them on the Tools page
+// (effectiveEnabledTools()); MCP tools are opt-in (EnabledMcpToolsList).
 static bool isToolEnabled(const QString &toolName)
 {
     if (McpBridge::instance().isMcpTool(toolName))
         return settings().enabledMcpToolsList().contains(toolName);
-    // effectiveEnabledTools() also enables tools that were registered after
-    // the user's stored list was written (new plugin version).
     return effectiveEnabledTools().contains(toolName);
 }
 
@@ -1625,7 +1622,7 @@ void ChatManager::generateMessage(const QString &convId,
                 const auto it = m_taskConfigs.constFind(convId);
                 if (it != m_taskConfigs.constEnd()) {
                     QStringList allowed = it->allowedTools.isEmpty()
-                        ? settings().enabledToolsList()
+                        ? effectiveEnabledTools()
                         : it->allowedTools;
                     allowed.removeAll(QStringLiteral("task")); // no recursion
                     addToolsToPayload(payload, &allowed);

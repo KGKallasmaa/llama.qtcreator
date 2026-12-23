@@ -7,6 +7,7 @@
 #include <projectexplorer/project.h>
 #include <utils/guiutils.h>
 #include <utils/pathchooser.h>
+#include <utils/qtcsettings.h>
 
 #include <QDir>
 
@@ -582,9 +583,10 @@ LlamaSettings::LlamaSettings()
     //
     // Tools
     //
-    const QStringList creatorsList = ToolFactory::instance().creatorsList();
-    enabledToolsList.setSettingsKey("EnabledToolsList");
-    enabledToolsList.setDefaultValue(creatorsList);
+    // Internal tools are enabled by default; only the unchecked ones land in
+    // this list (mirrors the skills' disabled list).
+    disabledToolsList.setSettingsKey("DisabledToolsList");
+    disabledToolsList.setDefaultValue(QStringList());
 
     // MCP tools are disabled by default - enabling them individually keeps
     // the context usage under control.
@@ -932,6 +934,29 @@ LlamaSettings::LlamaSettings()
     initEnableAspect(enableFim);
 
     readSettings();
+
+    // One-time migration: convert the old "EnabledToolsList" whitelist to
+    // "DisabledToolsList" and drop it. Creators are registered at plugin load.
+    {
+        const Utils::SettingsGroupNester nester(
+                {QString::fromLatin1(Constants::LLAMA_SETTINGS_GROUP)});
+        const QVariant legacy = Utils::userSettings().value("EnabledToolsList");
+        if (legacy.isValid()) {
+            // Defensive: only convert a real string list; a corrupt value is dropped.
+            if (legacy.type() == QVariant::StringList && disabledToolsList().isEmpty()) {
+                const QStringList enabled = legacy.toStringList();
+                QStringList disabled;
+                // Tool names no longer registered are intentionally dropped.
+                for (const QString &name : ToolFactory::instance().creatorsList()) {
+                    if (!enabled.contains(name))
+                        disabled << name;
+                }
+                if (!disabled.isEmpty())
+                    disabledToolsList.setValue(disabled);
+            }
+            Utils::userSettings().remove("EnabledToolsList");
+        }
+    }
 
     // The FIM page's "Enable FIM" toggle gates only the FIM aspects; the
     // chat, tools and web search pages work with FIM turned off.

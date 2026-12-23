@@ -392,14 +392,16 @@ SkillsSettingsWidget::GroupItem::GroupItem(const QString &directoryPath)
 
 QVariant SkillsSettingsWidget::GroupItem::data(int column, int role) const
 {
+    // Column-independent role: queried on column-0 indexes.
+    if (role == PathRole)
+        return m_path;
+
     if (column == 0) {
         if (role == Qt::DisplayRole)
             return m_path;
         if (role == Qt::CheckStateRole)
             return m_checkState;
         if (role == Qt::ToolTipRole)
-            return m_path;
-        if (role == PathRole)
             return m_path;
         return QVariant();
     }
@@ -496,6 +498,15 @@ SkillsSettingsWidget::SkillItem::SkillItem(const QString &name,
 
 QVariant SkillsSettingsWidget::SkillItem::data(int column, int role) const
 {
+    // Custom roles are column-independent: persistence and the detail pane
+    // query them on column-0 indexes.
+    if (role == PathRole)
+        return m_path;
+    if (role == ContentRole)
+        return m_content;
+    if (role == DescriptionRole)
+        return m_description;
+
     // Column 0 - name + check-box
     if (column == 0) {
         if (role == Qt::DisplayRole)
@@ -513,12 +524,6 @@ QVariant SkillsSettingsWidget::SkillItem::data(int column, int role) const
 
     if (role == Qt::ToolTipRole)
         return elideForList(m_description);
-    if (role == DescriptionRole)
-        return m_description;
-    if (role == PathRole)
-        return m_path;
-    if (role == ContentRole)
-        return m_content;
 
     return QVariant();
 }

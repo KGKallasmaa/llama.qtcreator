@@ -41,6 +41,8 @@
 #include <memindex.h>
 #include <projectinstructions.h>
 #include <skills.h>
+#include <skillssettingswidget.h>
+#include <toolsettingswidget.h>
 #include <markdownrenderer.h>
 #include <modellogos.h>
 #include <tools/apply_patch_tool.h>
@@ -618,6 +620,8 @@ private slots:
     void factory_searchFind();
     void factory_infoTools();
     void factory_remoteProvider();
+    void tools_effectiveEnabledToolsHonoursDisabledList();
+    void toolsSettings_itemRolesAreColumnIndependent();
 
     // ChatManager::messageToMarkdown
     void messageToMarkdown_userAssistant();
@@ -665,6 +669,7 @@ private slots:
     void skills_scanDisableModelInvocation();
     void skills_formatForPrompt();
     void skills_enabledSkillsFiltering();
+    void skillsSettings_itemRolesAreColumnIndependent();
     void skillTool_loadsSkill();
     void skillTool_truncatesLongContent();
     void skillTool_unknownSkill();
@@ -7917,6 +7922,93 @@ void LlamaToolsTest::skills_enabledSkillsFiltering()
     // The disabled list is re-read on every call (only the scan is cached).
     settings().disabledSkillsList.setValue(QStringList());
     QCOMPARE(Skills::enabledSkills().size(), 2);
+}
+
+// Regression test: the persistence code queries the custom roles on column-0
+// indexes - serving them only for the other columns stored empty paths.
+void LlamaToolsTest::skillsSettings_itemRolesAreColumnIndependent()
+{
+    using SkillItem = SkillsSettingsWidget::SkillItem;
+    using GroupItem = SkillsSettingsWidget::GroupItem;
+
+    const SkillItem item(QStringLiteral("demo"),
+                         QStringLiteral("A demo skill"),
+                         QStringLiteral("/tmp/skills/demo/SKILL.md"),
+                         QStringLiteral("Body"));
+    QCOMPARE(item.data(0, SkillItem::PathRole).toString(),
+             QStringLiteral("/tmp/skills/demo/SKILL.md"));
+    QCOMPARE(item.data(0, SkillItem::DescriptionRole).toString(),
+             QStringLiteral("A demo skill"));
+    QCOMPARE(item.data(0, SkillItem::ContentRole).toString(),
+             QStringLiteral("Body"));
+    QCOMPARE(item.data(0, Qt::DisplayRole).toString(), QStringLiteral("demo"));
+    QCOMPARE(item.data(0, Qt::CheckStateRole).toInt(), int(Qt::Unchecked));
+    // The description column still shows the elided description.
+    QCOMPARE(item.data(1, Qt::DisplayRole).toString(), QStringLiteral("A demo skill"));
+
+    const GroupItem group(QStringLiteral("/tmp/skills"));
+    QCOMPARE(group.data(0, GroupItem::PathRole).toString(), QStringLiteral("/tmp/skills"));
+    QCOMPARE(group.data(1, GroupItem::PathRole).toString(), QStringLiteral("/tmp/skills"));
+    QCOMPARE(group.data(0, Qt::DisplayRole).toString(), QStringLiteral("/tmp/skills"));
+}
+
+// Regression test: effectiveEnabledTools() used to re-add every registered
+// tool to the stored whitelist, so a stored selection was ignored.
+void LlamaToolsTest::tools_effectiveEnabledToolsHonoursDisabledList()
+{
+    const QStringList previous = settings().disabledToolsList();
+    struct RestoreDisabledTools
+    {
+        QStringList previous;
+        ~RestoreDisabledTools() { settings().disabledToolsList.setValue(previous); }
+    } restore{previous};
+
+    const QStringList all = effectiveEnabledTools();
+    QVERIFY(all.contains(QStringLiteral("read_file")));
+    QVERIFY(all.contains(QStringLiteral("edit_file")));
+
+    settings().disabledToolsList.setValue({QStringLiteral("read_file")});
+    const QStringList effective = effectiveEnabledTools();
+    QVERIFY(!effective.contains(QStringLiteral("read_file")));
+    QVERIFY(effective.contains(QStringLiteral("edit_file")));
+    // Everything else stays enabled.
+    QCOMPARE(effective.size(), all.size() - 1);
+
+    settings().disabledToolsList.setValue(QStringList());
+    QCOMPARE(effectiveEnabledTools(), all);
+}
+
+// Regression test: the detail pane and the server buttons query the custom
+// roles on column-0 indexes (selectServerRow/configurableServerOf too).
+void LlamaToolsTest::toolsSettings_itemRolesAreColumnIndependent()
+{
+    using ToolItem = ToolsSettingsWidget::ToolItem;
+    using GroupItem = ToolsSettingsWidget::GroupItem;
+
+    const ToolItem item(QStringLiteral("demo"),
+                        QStringLiteral("A demo tool"),
+                        QStringLiteral("{\"type\": \"function\"}"));
+    QCOMPARE(item.data(0, ToolItem::DescriptionRole).toString(),
+             QStringLiteral("A demo tool"));
+    QCOMPARE(item.data(0, ToolItem::JsonRole).toString(),
+             QStringLiteral("{\"type\": \"function\"}"));
+    QCOMPARE(item.data(0, Qt::DisplayRole).toString(), QStringLiteral("demo"));
+    QCOMPARE(item.data(0, Qt::CheckStateRole).toInt(), int(Qt::Unchecked));
+
+    const GroupItem server(QStringLiteral("MyServer"),
+                           QStringLiteral("MyServer"),
+                           /*connected=*/true,
+                           /*configurable=*/true);
+    QCOMPARE(server.data(0, GroupItem::ServerNameRole).toString(),
+             QStringLiteral("MyServer"));
+    QVERIFY(server.data(0, GroupItem::ConfigurableRole).toBool());
+    QCOMPARE(server.data(1, GroupItem::ServerNameRole).toString(),
+             QStringLiteral("MyServer"));
+
+    // The builtin "Internal" group carries no server name and is not editable.
+    const GroupItem internal(QStringLiteral("Internal"));
+    QVERIFY(internal.data(0, GroupItem::ServerNameRole).toString().isEmpty());
+    QVERIFY(!internal.data(0, GroupItem::ConfigurableRole).toBool());
 }
 
 void LlamaToolsTest::skillTool_loadsSkill()

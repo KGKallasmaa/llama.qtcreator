@@ -616,11 +616,14 @@ QString sandboxAccessError(const FilePath &path, bool isWrite)
 
 QStringList effectiveEnabledTools()
 {
-    QStringList enabled = settings().enabledToolsList();
+    // Internal tools are enabled by default; the ones the user unchecked on the
+    // Tools page (DisabledToolsList) are left out.
+    const QStringList disabled = settings().disabledToolsList();
+    QStringList enabled;
     for (const QString &name : LlamaCpp::ToolFactory::instance().creatorsList()) {
         if (LlamaCpp::McpBridge::instance().isMcpTool(name))
             continue; // remote tools have their own opt-in list
-        if (!enabled.contains(name))
+        if (!disabled.contains(name))
             enabled << name;
     }
     return enabled;

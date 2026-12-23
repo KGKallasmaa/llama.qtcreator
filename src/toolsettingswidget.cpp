@@ -605,8 +605,9 @@ void ToolsSettingsWidget::syncGroupStates()
 
 void ToolsSettingsWidget::updateEnabledToolsFromModel()
 {
-    // Walk through all tools and collect the names whose check-state is Checked.
-    QStringList enabled;
+    // Store the unchecked internal tools (disabled list) and the checked MCP
+    // tools (enabled list).
+    QStringList disabled;
     QStringList enabledMcp;
     const int groupCount = m_model->rowCount();
     for (int groupRow = 0; groupRow < groupCount; ++groupRow) {
@@ -619,25 +620,23 @@ void ToolsSettingsWidget::updateEnabledToolsFromModel()
                     = static_cast<Qt::CheckState>(idx.data(Qt::CheckStateRole).toInt()) == Qt::Checked;
 
             if (McpBridge::instance().isMcpTool(name)) {
-                // MCP tools are disabled by default - only the checked ones are
-                // stored (in the enabled list).
                 if (checked)
                     enabledMcp << name;
-            } else if (checked) {
-                enabled << name;
+            } else if (!checked) {
+                disabled << name;
             }
         }
     }
     // Write back to the global settings object.
-    settings().enabledToolsList.setValue(enabled);
+    settings().disabledToolsList.setValue(disabled);
     settings().enabledMcpToolsList.setValue(enabledMcp);
 }
 
 void ToolsSettingsWidget::updateModelFromEnabledTools()
 {
-    // effectiveEnabledTools(): tools added by a newer plugin version show
-    // up checked, like isToolEnabled() resolves them at run time.
-    const QStringList enabled = effectiveEnabledTools();
+    // Internal tools are checked when not in the disabled list; MCP tools only
+    // when the user explicitly enabled them.
+    const QStringList disabled = settings().disabledToolsList();
     const QStringList enabledMcp = settings().enabledMcpToolsList();
     const int groupCount = m_model->rowCount();
     for (int groupRow = 0; groupRow < groupCount; ++groupRow) {
@@ -647,11 +646,9 @@ void ToolsSettingsWidget::updateModelFromEnabledTools()
             const QModelIndex idx = m_model->index(row, 0, groupIdx);
             const QString name = idx.data(Qt::DisplayRole).toString();
 
-            // Local tools are checked when enabled; MCP tools are only checked
-            // when the user explicitly enabled them.
             const bool checked = McpBridge::instance().isMcpTool(name)
                                      ? enabledMcp.contains(name)
-                                     : enabled.contains(name);
+                                     : !disabled.contains(name);
             m_model->setData(idx, checked ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);
         }
     }
@@ -832,6 +829,12 @@ ToolsSettingsWidget::GroupItem::GroupItem(const QString &groupName,
 
 QVariant ToolsSettingsWidget::GroupItem::data(int column, int role) const
 {
+    // Custom roles are column-independent: queried on column-0 indexes.
+    if (role == ServerNameRole)
+        return m_serverName;
+    if (role == ConfigurableRole)
+        return m_configurable;
+
     if (column == 0) {
         if (role == Qt::DisplayRole)
             return m_name;
@@ -850,11 +853,6 @@ QVariant ToolsSettingsWidget::GroupItem::data(int column, int role) const
         return count == 1 ? QStringLiteral("1 tool")
                           : QString::number(count) + QStringLiteral(" tools");
     }
-
-    if (role == ServerNameRole)
-        return m_serverName;
-    if (role == ConfigurableRole)
-        return m_configurable;
 
     return QVariant();
 }
@@ -941,6 +939,12 @@ ToolsSettingsWidget::ToolItem::ToolItem(const QString &toolName,
 
 QVariant ToolsSettingsWidget::ToolItem::data(int column, int role) const
 {
+    // Custom roles are column-independent: queried on column-0 indexes.
+    if (role == DescriptionRole)
+        return m_description;
+    if (role == JsonRole)
+        return m_json;
+
     // Column 0 - name + check-box
     if (column == 0) {
         if (role == Qt::DisplayRole)
@@ -958,10 +962,6 @@ QVariant ToolsSettingsWidget::ToolItem::data(int column, int role) const
 
     if (role == Qt::ToolTipRole)
         return elideForList(m_description);
-    if (role == DescriptionRole)
-        return m_description;
-    if (role == JsonRole)
-        return m_json;
 
     return QVariant();
 }

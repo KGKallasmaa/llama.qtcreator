@@ -101,7 +101,9 @@ public:
     Utils::StringListAspect skillsDirectories{this};
     Utils::StringListAspect disabledSkillsList{this};
 
-    Utils::StringListAspect enabledToolsList{this};
+    // Internal tools are enabled by default; only the ones the user turned off
+    // on the Tools page land here (replaces "EnabledToolsList", see the ctor).
+    Utils::StringListAspect disabledToolsList{this};
     // Tools served by the Qt Creator MCP server are disabled by default
     // (they eat a lot of context); only the ones the user explicitly turned
     // on land in this list.

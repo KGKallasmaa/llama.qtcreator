@@ -81,6 +81,53 @@ public:
     void apply() override;
     void cancel() override;
 
+    // Top-level group row ("Internal" or an MCP server); checkable, toggling it
+    // checks / unchecks all children. Public for the role regression tests.
+    class GroupItem : public Utils::TreeItem
+    {
+    public:
+        static constexpr int ServerNameRole = int(Qt::UserRole) + 1;   // empty for "Internal"
+        static constexpr int ConfigurableRole = int(Qt::UserRole) + 2; // false for "Internal" and the builtin server
+
+        explicit GroupItem(const QString &groupName,
+                           const QString &serverName = QString(),
+                           bool connected = false,
+                           bool configurable = false);
+        QVariant data(int column, int role) const override;
+        Qt::ItemFlags flags(int column) const override;
+        bool setData(int column, const QVariant &value, int role) override;
+        QString name() const { return m_name; }
+
+    private:
+        QString m_name;
+        QString m_serverName;
+        bool m_connected = false;
+        bool m_configurable = false;
+        Qt::CheckState m_checkState = Qt::Unchecked;
+    };
+
+    // Helper item that holds a tool name and a check-state
+    class ToolItem : public Utils::TreeItem
+    {
+    public:
+        static constexpr int JsonRole = int(Qt::UserRole) + 1;       // full JSON definition
+        static constexpr int DescriptionRole = int(Qt::UserRole) + 2; // full (unelided) description
+
+        explicit ToolItem(const QString &toolName,
+                          const QString &description,
+                          const QString &json);
+        QVariant data(int column, int role) const override;
+        Qt::ItemFlags flags(int column) const override;
+        bool setData(int column, const QVariant &value, int role) override;
+        QString name() const { return m_name; }
+
+    private:
+        QString m_name;
+        QString m_description;
+        QString m_json;
+        Qt::CheckState m_checkState = Qt::Unchecked;
+    };
+
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -142,54 +189,6 @@ private:
     QPushButton *m_editServerButton = nullptr;
     QPushButton *m_removeServerButton = nullptr;
     bool m_synchronizing = false; // re-entrancy guard for check-box propagation
-
-    // Top-level group row ("Internal" or an MCP server); checkable, toggling it
-    // checks / unchecks all children. Configurable groups (all but the builtin
-    // server) can be edited / removed via the buttons next to the tree.
-    class GroupItem : public Utils::TreeItem
-    {
-    public:
-        static constexpr int ServerNameRole = int(Qt::UserRole) + 1;   // empty for "Internal"
-        static constexpr int ConfigurableRole = int(Qt::UserRole) + 2; // false for "Internal" and the builtin server
-
-        explicit GroupItem(const QString &groupName,
-                           const QString &serverName = QString(),
-                           bool connected = false,
-                           bool configurable = false);
-        QVariant data(int column, int role) const override;
-        Qt::ItemFlags flags(int column) const override;
-        bool setData(int column, const QVariant &value, int role) override;
-        QString name() const { return m_name; }
-
-    private:
-        QString m_name;
-        QString m_serverName;
-        bool m_connected = false;
-        bool m_configurable = false;
-        Qt::CheckState m_checkState = Qt::Unchecked;
-    };
-
-    // Helper item that holds a tool name and a check-state
-    class ToolItem : public Utils::TreeItem
-    {
-    public:
-        static constexpr int JsonRole = int(Qt::UserRole) + 1;       // full JSON definition
-        static constexpr int DescriptionRole = int(Qt::UserRole) + 2; // full (unelided) description
-
-        explicit ToolItem(const QString &toolName,
-                          const QString &description,
-                          const QString &json);
-        QVariant data(int column, int role) const override;
-        Qt::ItemFlags flags(int column) const override;
-        bool setData(int column, const QVariant &value, int role) override;
-        QString name() const { return m_name; }
-
-    private:
-        QString m_name;
-        QString m_description;
-        QString m_json;
-        Qt::CheckState m_checkState = Qt::Unchecked;
-    };
 };
 
 } // namespace LlamaCpp
