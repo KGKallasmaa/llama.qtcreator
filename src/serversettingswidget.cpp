@@ -8,6 +8,7 @@
 #include "llamaserver.h"
 #include "llamaruntime.h"
 #include "llamatr.h"
+#include "llamaversion.h"
 #include "modeldownloaddialog.h"
 #include "modelintegrity.h"
 #include "modellogos.h"
@@ -308,6 +309,17 @@ ServerSettingsWidget::ServerSettingsWidget()
     m_updateButton->setToolTip(Tr::tr(
         "Checks the llama.cpp install channel for a newer build than the "
         "installed one."));
+    // The plugin's own version (its git tag, see CMakeLists.txt): users need
+    // it to say which build they run when reporting a bug.
+    m_pluginVersionLabel = new QLabel(this);
+    m_pluginVersionLabel->setText(Tr::tr("llama.qtcreator plugin %1")
+                                      .arg(QString::fromLatin1(pluginVersion)));
+    m_pluginVersionLabel->setStyleSheet(
+        QStringLiteral("color: %1; font-size: 11px;")
+            .arg(Utils::creatorColor(Utils::Theme::Token_Text_Muted).name()));
+    m_pluginVersionLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_pluginVersionLabel->setToolTip(Tr::tr(
+        "The version of this plugin build. Include it when reporting bugs."));
 
     // models group: /models while the server runs, the models directory
     // itself while it is stopped.
@@ -390,6 +402,7 @@ ServerSettingsWidget::ServerSettingsWidget()
             Column {
                 m_runtimeStatus,
                 Row {s.llamaPath, m_installButton, m_updateButton},
+                m_pluginVersionLabel,
             },
         }.emerge(),
         Group {

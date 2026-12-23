@@ -55,6 +55,7 @@
 #include "llamaruntime.h"
 #include "llamaspinner.h"
 #include "llamatr.h"
+#include "llamaversion.h"
 #include "katexengine.h"
 #include "mermaidengine.h"
 #include "tools/factory.h"
@@ -113,6 +114,11 @@ FilePath LlamaPlugin::getTranslationFilePath(const QString &translationFile)
 
 void LlamaPlugin::initialize()
 {
+    // Log the plugin version: it is the first thing needed when triaging a
+    // bug report (the same string the Server settings page shows).
+    qCDebug(llamaLog) << "llama.qtcreator plugin version"
+                      << QString::fromLatin1(pluginVersion);
+
     // Register the output pane here: core must be initialized for its editor
     // actions, and this phase lets the pane join the Output window's button row.
     llamaOutputPane();

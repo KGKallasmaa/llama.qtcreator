@@ -44,6 +44,8 @@ private:
     QLabel *m_runtimeStatus = nullptr;
     QPushButton *m_installButton = nullptr;
     QPushButton *m_updateButton = nullptr;
+    // The plugin's own version (git tag, baked in at configure time).
+    QLabel *m_pluginVersionLabel = nullptr;
     QLabel *m_modelHint = nullptr;
     QPushButton *m_modelDownloadButton = nullptr;
     QPushButton *m_modelRefreshButton = nullptr;

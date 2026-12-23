@@ -2,6 +2,25 @@ cmake_minimum_required(VERSION 3.20)
 
 project(LlamaCpp)
 
+# The plugin version is its git tag (git describe for dev builds); see
+# src/llamaversion.h. "unknown" outside a git checkout.
+find_package(Git QUIET)
+set(LLAMA_VERSION "unknown")
+if (GIT_FOUND)
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" describe --tags --always --dirty
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    OUTPUT_VARIABLE llama_git_describe
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET)
+  if (llama_git_describe)
+    string(REGEX REPLACE "^v" "" LLAMA_VERSION "${llama_git_describe}")
+  endif()
+endif()
+message(STATUS "LlamaCpp version: ${LLAMA_VERSION}")
+# Directory-wide so the plugin and the test binaries see the same version.
+add_compile_definitions(LLAMA_VERSION_STRING="${LLAMA_VERSION}")
+
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
@@ -105,6 +124,7 @@ add_qtc_plugin(LlamaCpp
     src/llamathinkingsectionparser.cpp src/llamathinkingsectionparser.h
     src/llamatheme.cpp src/llamatheme.h
     src/llamatr.h
+    src/llamaversion.h
     src/llamatypes.h
     LlamaCpp.json.in
     src/katexengine.cpp src/katexengine.h
