@@ -756,7 +756,7 @@ LlamaSettings::LlamaSettings()
         "Backend used by the websearch tool: \"duckduckgo\" (default, no API key "
         "required), \"exa\" (Exa search API), \"google\" (Custom Search JSON API, "
         "requires an API key and a search engine ID), \"brave\" (Brave Search API, "
-        "requires an API key), \"tavily\" (requires an API key) or \"searxng\" "
+        "requires an API key), \"tavily\" (requires an API key), \"keenable\" (requires an API key) or \"searxng\" "
         "(self-hosted metasearch, requires the instance URL)."));
     webSearchProvider.setHistoryCompleter("LlamaCpp.WebSearchProvider.History");
 
@@ -844,6 +844,26 @@ LlamaSettings::LlamaSettings()
         "API key for Tavily, get one at tavily.com "
         "(required for the \"tavily\" provider)."));
     webSearchTavilyApiKey.setHistoryCompleter("LlamaCpp.WebSearchTavilyApiKey.History");
+
+    webSearchKeenableUrl.setDisplayName(Tr::tr("Keenable Endpoint"));
+    webSearchKeenableUrl.setDisplayStyle(StringAspect::LineEditDisplay);
+    webSearchKeenableUrl.setSettingsKey("WebSearchKeenableUrl");
+    webSearchKeenableUrl.setLabelText(Tr::tr("Keenable Endpoint:"));
+    webSearchKeenableUrl.setDefaultValue("https://api.keenable.ai/v1/search");
+    webSearchKeenableUrl.setToolTip(Tr::tr(
+        "URL of the Keenable search endpoint used by the websearch tool "
+        "(the \"keenable\" provider)."));
+    webSearchKeenableUrl.setHistoryCompleter("LlamaCpp.WebSearchKeenableUrl.History");
+
+    webSearchKeenableApiKey.setDisplayName(Tr::tr("Keenable API Key"));
+    webSearchKeenableApiKey.setDisplayStyle(StringAspect::LineEditDisplay);
+    webSearchKeenableApiKey.setSettingsKey("WebSearchKeenableApiKey");
+    webSearchKeenableApiKey.setLabelText(Tr::tr("Keenable API Key:"));
+    webSearchKeenableApiKey.setDefaultValue("");
+    webSearchKeenableApiKey.setToolTip(Tr::tr(
+        "API key for Keenable, get one at app.keenable.ai "
+        "(required for the \"keenable\" provider)."));
+    webSearchKeenableApiKey.setHistoryCompleter("LlamaCpp.WebSearchKeenableApiKey.History");
 
     webSearchSearxngUrl.setDisplayName(Tr::tr("SearXNG Instance URL"));
     webSearchSearxngUrl.setDisplayStyle(StringAspect::LineEditDisplay);

@@ -28,6 +28,7 @@ const char kExaDefaultUrl[] = "https://mcp.exa.ai/mcp";
 const char kGoogleDefaultUrl[] = "https://www.googleapis.com/customsearch/v1";
 const char kBraveDefaultUrl[] = "https://api.search.brave.com/res/v1/web/search";
 const char kTavilyDefaultUrl[] = "https://api.tavily.com/search";
+const char kKeenableDefaultUrl[] = "https://api.keenable.ai/v1/search";
 const char kDuckDuckGoDefaultUrl[] = "https://html.duckduckgo.com/html/";
 const char kExaToolName[] = "web_search_exa";
 
@@ -131,6 +132,8 @@ WebSearchConfig WebSearchConfig::fromSettings()
     config.braveApiKey = settings().webSearchBraveApiKey().trimmed();
     config.tavilyUrl = settings().webSearchTavilyUrl().trimmed();
     config.tavilyApiKey = settings().webSearchTavilyApiKey().trimmed();
+    config.keenableUrl = settings().webSearchKeenableUrl().trimmed();
+    config.keenableApiKey = settings().webSearchKeenableApiKey().trimmed();
     config.searxngUrl = settings().webSearchSearxngUrl().trimmed();
     return config;
 }
@@ -145,6 +148,8 @@ bool WebSearchConfig::isConfigured() const
         return !braveApiKey.isEmpty();
     if (provider == QLatin1String("tavily"))
         return !tavilyApiKey.isEmpty();
+    if (provider == QLatin1String("keenable"))
+        return !keenableApiKey.isEmpty();
     if (provider == QLatin1String("searxng"))
         return !searxngUrl.isEmpty();
     // Exa: the hosted endpoint needs an API key; a custom endpoint (e.g. a local proxy) does not. The
@@ -222,6 +227,25 @@ QVector<SearchResult> parseTavilyResults(const QJsonObject &response)
         r.title = item.value(QStringLiteral("title")).toString();
         r.url = url;
         r.snippet = item.value(QStringLiteral("content")).toString();
+        results.append(r);
+    }
+    return results;
+}
+
+QVector<SearchResult> parseKeenableResults(const QJsonObject &response)
+{
+    // Keenable /v1/search response: { "results": [ { "title", "url", "snippet",
+    // ... }, ... ] }
+    QVector<SearchResult> results;
+    for (const QJsonValue &value : response.value(QStringLiteral("results")).toArray()) {
+        const QJsonObject item = value.toObject();
+        const QString url = item.value(QStringLiteral("url")).toString();
+        if (url.isEmpty())
+            continue;
+        SearchResult r;
+        r.title = item.value(QStringLiteral("title")).toString();
+        r.url = url;
+        r.snippet = item.value(QStringLiteral("snippet")).toString();
         results.append(r);
     }
     return results;
@@ -538,6 +562,51 @@ void WebSearchTool::run(const QJsonObject &args,
                                                  "search provider."),
                                           false);
                           const QVector<SearchResult> results = parseTavilyResults(doc.object());
+                          if (results.isEmpty())
+                              return done(Tr::tr("No results found for \"%1\".").arg(query), true);
+                          return done(formatResults(query, results), true);
+                      },
+                      &m_reply);
+    }
+
+    if (config.provider == QLatin1String("keenable")) {
+        const QString url = config.keenableUrl.isEmpty() ? kKeenableDefaultUrl : config.keenableUrl;
+        if (config.keenableApiKey.isEmpty())
+            return done(Tr::tr("Search failed: the Keenable backend is not configured. "
+                               "Set the API key in the Llama.cpp settings."),
+                        false);
+
+        QJsonObject request;
+        request[QStringLiteral("query")] = query;
+        request[QStringLiteral("max_results")] = maxResults;
+        request[QStringLiteral("disable_cards")] = true;
+
+        QList<QPair<QByteArray, QByteArray>> headers;
+        headers.append({QByteArrayLiteral("Content-Type"), QByteArrayLiteral("application/json")});
+        headers.append({QByteArrayLiteral("Authorization"),
+                        QByteArrayLiteral("Bearer ")
+                            + QByteArray::fromStdString(config.keenableApiKey.toStdString())});
+
+        return httpPost(url,
+                        QJsonDocument(request).toJson(QJsonDocument::Compact),
+                        headers,
+                        kTimeoutSec,
+                        kMaxResponseBytes,
+                        [this, query, done](const QByteArray &body,
+                                            const QString &,
+                                            int,
+                                            const QString &error) {
+                          // The reply was deleted before this callback ran.
+                          m_reply = nullptr;
+                          if (!error.isEmpty())
+                              return done(Tr::tr("Search failed: %1").arg(error), false);
+                          QJsonParseError parseError;
+                          const QJsonDocument doc = QJsonDocument::fromJson(body, &parseError);
+                          if (parseError.error != QJsonParseError::NoError || !doc.isObject())
+                              return done(Tr::tr("Search failed: invalid response from the "
+                                                 "search provider."),
+                                          false);
+                          const QVector<SearchResult> results = parseKeenableResults(doc.object());
                           if (results.isEmpty())
                               return done(Tr::tr("No results found for \"%1\".").arg(query), true);
                           return done(formatResults(query, results), true);

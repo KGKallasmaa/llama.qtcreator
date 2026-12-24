@@ -488,6 +488,7 @@ private slots:
     // WebSearchTool
     void websearch_parseBraveResults();
     void websearch_parseTavilyResults();
+    void websearch_parseKeenableResults();
     void websearch_parseSearxngResults();
     void websearch_searxngSearchUrl();
     void websearch_toolDefinition();
@@ -2717,6 +2718,34 @@ void LlamaToolsTest::websearch_parseTavilyResults()
     QVERIFY(Tools::parseTavilyResults(QJsonObject()).isEmpty());
 }
 
+void LlamaToolsTest::websearch_parseKeenableResults()
+{
+    // Fixture mirroring the real api.keenable.ai /v1/search response structure
+    const QString json = QStringLiteral(
+        "{\"results\":[{\"title\":\"Qt 6 Reference Docs\","
+        "\"url\":\"https://doc.qt.io/qt-6/index.html\","
+        "\"snippet\":\"Official documentation for Qt 6.\"},"
+        "{\"title\":\"Second\",\"url\":\"https://example.org/second\"},"
+        "{\"title\":\"Dropped\"}]}");
+
+    QJsonParseError err;
+    const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8(), &err);
+    QCOMPARE(err.error, QJsonParseError::NoError);
+
+    const auto results = Tools::parseKeenableResults(doc.object());
+    QCOMPARE(results.size(), 2);
+    QCOMPARE(results[0].title, QString("Qt 6 Reference Docs"));
+    QCOMPARE(results[0].url, QString("https://doc.qt.io/qt-6/index.html"));
+    QCOMPARE(results[0].snippet, QString("Official documentation for Qt 6."));
+
+    // A result without snippet gets an empty snippet
+    QCOMPARE(results[1].title, QString("Second"));
+    QCOMPARE(results[1].url, QString("https://example.org/second"));
+    QVERIFY(results[1].snippet.isEmpty());
+
+    QVERIFY(Tools::parseKeenableResults(QJsonObject()).isEmpty());
+}
+
 void LlamaToolsTest::websearch_parseSearxngResults()
 {
     // Fixture mirroring a SearXNG search?format=json response
@@ -2813,6 +2842,12 @@ void LlamaToolsTest::websearch_isConfigured()
     c.provider = QStringLiteral("tavily");
     QVERIFY(!c.isConfigured());
     c.tavilyApiKey = QStringLiteral("secret");
+    QVERIFY(c.isConfigured());
+
+    c = Config{};
+    c.provider = QStringLiteral("keenable");
+    QVERIFY(!c.isConfigured());
+    c.keenableApiKey = QStringLiteral("secret");
     QVERIFY(c.isConfigured());
 
     // SearXNG: instance URL only, no key.

@@ -63,7 +63,7 @@ struct SearchResult
 struct WebSearchConfig
 {
     //! One of "duckduckgo" (default, no API key), "exa", "google", "brave",
-    //! "tavily" or "searxng".
+    //! "tavily", "keenable" or "searxng".
     QString provider;
     QString exaUrl;
     QString exaApiKey;
@@ -74,6 +74,8 @@ struct WebSearchConfig
     QString braveApiKey;
     QString tavilyUrl;
     QString tavilyApiKey;
+    QString keenableUrl;
+    QString keenableApiKey;
     //! Base URL of the SearXNG instance (the "/search" path is appended).
     QString searxngUrl;
 
@@ -97,6 +99,9 @@ QVector<SearchResult> parseBraveResults(const QJsonObject &response);
 
 //! Parses the JSON of a Tavily (search) response.
 QVector<SearchResult> parseTavilyResults(const QJsonObject &response);
+
+//! Parses the JSON of a Keenable (v1/search) response.
+QVector<SearchResult> parseKeenableResults(const QJsonObject &response);
 
 //! Parses the JSON of a SearXNG (search?format=json) response.
 QVector<SearchResult> parseSearxngResults(const QJsonObject &response);

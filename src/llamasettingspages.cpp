@@ -302,6 +302,7 @@ Core::IOptionsPageWidget *createWebSearchSettingsWidget()
                              QStringLiteral("google"),
                              QStringLiteral("brave"),
                              QStringLiteral("tavily"),
+                             QStringLiteral("keenable"),
                              QStringLiteral("searxng")});
     providerCombo->setCurrentIndex(qMax(0, providerCombo->findText(s.webSearchProvider())));
     QObject::connect(providerCombo,
@@ -335,6 +336,9 @@ Core::IOptionsPageWidget *createWebSearchSettingsWidget()
         hr, br,
         Row {s.webSearchTavilyUrl}, br,
         Row {s.webSearchTavilyApiKey}, br,
+        hr, br,
+        Row {s.webSearchKeenableUrl}, br,
+        Row {s.webSearchKeenableApiKey}, br,
         hr, br,
         Row {s.webSearchSearxngUrl}, br,
         st
